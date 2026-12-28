@@ -3,99 +3,53 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="20dp"
+    android:gravity="center"
+    android:padding="24dp"
     android:background="#0F172A">
 
     <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="My Phone (Office Host)"
-        android:textColor="#FFFFFF"
-        android:textSize="22sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvStatus"
+        android:id="@+id/tvDeviceId"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:padding="14dp"
+        android:padding="16dp"
         android:background="#1E293B"
-        android:text="ID: Loading... | Status: Connecting..."
+        android:text="ID: Loading..."
         android:textColor="#38BDF8"
-        android:textSize="15sp" />
-
-    <EditText
-        android:id="@+id/etDeviceName"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:hint="Office Phone Name (e.g. Desk 1)"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#94A3B8"
-        android:background="#1E293B"
-        android:padding="12dp" />
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:gravity="center" />
 
     <EditText
         android:id="@+id/etPin"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:hint="Set 6-Digit Master PIN"
-        android:inputType="numberPassword"
+        android:layout_marginTop="14dp"
+        android:padding="16dp"
+        android:background="#1E293B"
+        android:hint="Set / View Master PIN"
+        android:inputType="numberVisiblePassword"
         android:maxLength="6"
         android:textColor="#FFFFFF"
         android:textColorHint="#94A3B8"
-        android:background="#1E293B"
-        android:padding="12dp" />
+        android:textSize="18sp"
+        android:gravity="center" />
 
     <Button
-        android:id="@+id/btnSaveStart"
+        android:id="@+id/btnMyPhoneMaster"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="Save &amp; Start 24x7 Online"
+        android:layout_height="68dp"
+        android:layout_marginTop="24dp"
+        android:text="MY PHONE"
+        android:textSize="20sp"
+        android:textStyle="bold"
         android:backgroundTint="#10B981" />
 
     <TextView
+        android:id="@+id/tvStepHint"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
-        android:text="ONE-TIME LIFETIME SHORTCUTS"
+        android:layout_marginTop="14dp"
+        android:text="Tap MY PHONE to auto-grant permissions &amp; share"
         android:textColor="#94A3B8"
-        android:textSize="12sp"
-        android:textStyle="bold" />
-
-    <Button
-        android:id="@+id/btnShortcutAdmin"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="1. Uninstall Protection Lock (Admin)"
-        android:backgroundTint="#334155" />
-
-    <Button
-        android:id="@+id/btnShortcutTouch"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="2. Touch &amp; App Control (Accessibility)"
-        android:backgroundTint="#334155" />
-
-    <Button
-        android:id="@+id/btnShortcutBattery"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="3. 24x7 Background Power (No Kill)"
-        android:backgroundTint="#334155" />
-
-    <Button
-        android:id="@+id/btnUnlockUninstall"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="4. Unlock App (Enter PIN to Remove)"
-        android:backgroundTint="#EF4444" />
-
+        android:textSize="13sp" />
 </LinearLayout>

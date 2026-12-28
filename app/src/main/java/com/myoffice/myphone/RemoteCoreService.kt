@@ -1,72 +1,63 @@
 package com.myoffice.myphone
 
 import android.app.*
-import android.content.Context
-import android.content.Intent
-import android.os.Build
-import android.os.IBinder
+import android.content.*
+import android.graphics.*
+import android.hardware.display.DisplayManager
+import android.media.ImageReader
+import android.media.projection.MediaProjectionManager
+import android.os.*
+import android.util.Base64
 import androidx.core.app.NotificationCompat
 import com.google.firebase.database.FirebaseDatabase
-import io.socket.client.IO
-import io.socket.client.Socket
+import io.socket.client.*
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 
 class RemoteCoreService : Service() {
     private var socket: Socket? = null
-    private val serverUrl = String(android.util.Base64.decode("aHR0cHM6Ly9teS1yZW1vdGUtc2VydmVyLTJmYTMub25yZW5kZXIuY29t", 0))
-    private val firebaseUrl = String(android.util.Base64.decode("aHR0cHM6Ly9teW9mZmljZXJlbW90ZS01ZTY3MC1kZWZhdWx0LXJ0ZGIuYXNpYS1zb3V0aGVhc3QxLmZpcmViYXNlZGF0YWJhc2UuYXBw", 0))
-
+    private var controllerId: String? = null
+    private val serverUrl = String(Base64.decode("aHR0cHM6Ly9teS1yZW1vdGUtc2VydmVyLTJmYTMub25yZW5kZXIuY29t", 0))
+    private val firebaseUrl = String(Base64.decode("aHR0cHM6Ly9teW9mZmljZXJlbW90ZS01ZTY3MC1kZWZhdWx0LXJ0ZGIuYXNpYS1zb3V0aGVhc3QxLmZpcmViYXNlZGF0YWJhc2UuYXBw", 0))
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val channelId = "myphone_24x7"
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(channelId, "My Phone Service", NotificationManager.IMPORTANCE_LOW)
-            )
-        }
-        val notif = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("My Phone Active").setContentText("Online 24x7")
-            .setSmallIcon(android.R.drawable.ic_menu_manage).build()
-        startForeground(101, notif)
-        connectToCloud()
-        return START_STICKY
-    }
-    private fun connectToCloud() {
+        if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("mp", "MyPhone", NotificationManager.IMPORTANCE_LOW))
+        startForeground(1, NotificationCompat.Builder(this, "mp").setContentTitle("My Phone Live").setSmallIcon(android.R.drawable.ic_menu_view).build())
         val prefs = getSharedPreferences("myphone_prefs", Context.MODE_PRIVATE)
-        val deviceId = prefs.getString("device_id", "000000") ?: "000000"
-        val deviceName = prefs.getString("device_name", "Office Phone") ?: "Office Phone"
-        val pin = prefs.getString("master_pin", "1234") ?: "1234"
-
-        val dbRef = FirebaseDatabase.getInstance(firebaseUrl).getReference("devices/$deviceId")
-        dbRef.setValue(mapOf("id" to deviceId, "name" to deviceName, "online" to true))
-        dbRef.child("online").onDisconnect().setValue(false)
-
-        socket?.disconnect()
-        socket = IO.socket(serverUrl)
-        socket?.on(Socket.EVENT_CONNECT) {
-            val reg = JSONObject().put("deviceId", deviceId).put("deviceName", deviceName).put("pin", pin)
-            socket?.emit("register-host", reg)
-        }
-        socket?.on("signal") { args ->
-            if (args.isNotEmpty()) {
-                val data = (args[0] as JSONObject).getJSONObject("data")
-                handleCommand(data)
-            }
-        }
-        socket?.connect()
-    }
-    private fun handleCommand(data: JSONObject) {
-        when (data.optString("type")) {
-            "open_app" -> {
-                val pkg = data.optString("package")
-                packageManager.getLaunchIntentForPackage(pkg)?.apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    startActivity(this)
+        val id = prefs.getString("device_id", "000000")!!
+        val pin = prefs.getString("master_pin", "1234")!!
+        FirebaseDatabase.getInstance(firebaseUrl).getReference("devices/$id").setValue(mapOf("id" to id, "online" to true))
+        socket = IO.socket(serverUrl).apply {
+            on(Socket.EVENT_CONNECT) { emit("register-host", JSONObject().put("deviceId", id).put("deviceName", "Office").put("pin", pin)) }
+            on("start-session") { args -> controllerId = (args[0] as JSONObject).getString("controllerId") }
+            on("signal") { args ->
+                val p = args[0] as JSONObject
+                controllerId = p.getString("from")
+                val d = p.getJSONObject("data")
+                when (d.optString("type")) {
+                    "swipe" -> RemoteTouchService.instance?.performSwipe(d.optDouble("x1").toFloat(), d.optDouble("y1").toFloat(), d.optDouble("x2").toFloat(), d.optDouble("y2").toFloat(), d.optLong("dur", 100L))
+                    "global" -> RemoteTouchService.instance?.performGlobal(d.optInt("action"))
                 }
             }
-            "tap" -> RemoteTouchService.instance?.performTap(data.optDouble("x").toFloat(), data.optDouble("y").toFloat())
-            "global" -> RemoteTouchService.instance?.performGlobal(data.optInt("action"))
+            connect()
         }
+        val code = intent?.getIntExtra("code", 0) ?: 0
+        val data = intent?.getParcelableExtra<Intent>("data")
+        if (code != 0 && data != null) {
+            val mp = (getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager).getMediaProjection(code, data)
+            val w = 540; val h = 960
+            val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
+            mp?.createVirtualDisplay("mp_disp", w, h, resources.displayMetrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.surface, null, null)
+            reader.setOnImageAvailableListener({ r ->
+                val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
+                val p = img.planes[0]; val bmp = Bitmap.createBitmap(w + (p.rowStride - p.pixelStride * w) / p.pixelStride, h, Bitmap.Config.ARGB_8888)
+                bmp.copyPixelsFromBuffer(p.buffer); img.close()
+                controllerId?.let { cid ->
+                    val out = ByteArrayOutputStream(); Bitmap.createScaledBitmap(bmp, 360, 640, true).compress(Bitmap.CompressFormat.JPEG, 45, out)
+                    socket?.emit("signal", JSONObject().put("to", cid).put("data", JSONObject().put("type", "frame").put("img", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))))
+                }
+            }, Handler(Looper.getMainLooper()))
+        }
+        return START_STICKY
     }
-
     override fun onBind(intent: Intent?): IBinder? = null
 }
