@@ -24,19 +24,18 @@ class RemoteCoreService : Service() {
         if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("mp", "MyPhone", NotificationManager.IMPORTANCE_LOW))
         startForeground(1, NotificationCompat.Builder(this, "mp").setContentTitle("My Phone Live").setSmallIcon(android.R.drawable.ic_menu_view).build())
         val prefs = getSharedPreferences("myphone_prefs", Context.MODE_PRIVATE)
-        val id = prefs.getString("device_id", "000000")!!
-        val pin = prefs.getString("master_pin", "1234")!!
+        val id = prefs.getString("device_id", "000000")!!; val pin = prefs.getString("master_pin", "123456")!!
         FirebaseDatabase.getInstance(firebaseUrl).getReference("devices/$id").setValue(mapOf("id" to id, "online" to true))
-        socket = IO.socket(serverUrl).apply {
+        if (socket == null) socket = IO.socket(serverUrl).apply {
             on(Socket.EVENT_CONNECT) { emit("register-host", JSONObject().put("deviceId", id).put("deviceName", "Office").put("pin", pin)) }
             on("start-session") { args -> controllerId = (args[0] as JSONObject).getString("controllerId") }
             on("signal") { args ->
-                val p = args[0] as JSONObject
-                controllerId = p.getString("from")
-                val d = p.getJSONObject("data")
+                val p = args[0] as JSONObject; controllerId = p.getString("from"); val d = p.getJSONObject("data")
                 when (d.optString("type")) {
                     "swipe" -> RemoteTouchService.instance?.performSwipe(d.optDouble("x1").toFloat(), d.optDouble("y1").toFloat(), d.optDouble("x2").toFloat(), d.optDouble("y2").toFloat(), d.optLong("dur", 100L))
                     "global" -> RemoteTouchService.instance?.performGlobal(d.optInt("action"))
+                    "wake" -> (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "mp:wake").acquire(5000L)
+                    "power" -> RemoteTouchService.instance?.performGlobal(6)
                 }
             }
             connect()
@@ -47,20 +46,20 @@ class RemoteCoreService : Service() {
             val hnd = Handler(Looper.getMainLooper())
             val mp = (getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager).getMediaProjection(code, data)
             mp?.registerCallback(object : MediaProjection.Callback() {}, hnd)
-            val w = 540; val h = 960
+            val w = 480; val h = 854
             val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
             mp?.createVirtualDisplay("mp_disp", w, h, resources.displayMetrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.surface, null, hnd)
             reader.setOnImageAvailableListener({ r ->
                 val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
-                val now = System.currentTimeMillis()
-                val cid = controllerId
-                if (cid != null && now - lastFrameTime > 150L) {
+                val now = System.currentTimeMillis(); val cid = controllerId
+                if (cid != null && now - lastFrameTime > 250L) {
                     lastFrameTime = now
                     val p = img.planes[0]
-                    val bmp = Bitmap.createBitmap(w + (p.rowStride - p.pixelStride * w) / p.pixelStride, h, Bitmap.Config.ARGB_8888)
-                    bmp.copyPixelsFromBuffer(p.buffer)
+                    val fullBmp = Bitmap.createBitmap(p.rowStride / p.pixelStride, h, Bitmap.Config.ARGB_8888)
+                    fullBmp.copyPixelsFromBuffer(p.buffer)
+                    val cleanBmp = Bitmap.createBitmap(fullBmp, 0, 0, w, h)
                     val out = ByteArrayOutputStream()
-                    Bitmap.createScaledBitmap(bmp, 360, 640, true).compress(Bitmap.CompressFormat.JPEG, 50, out)
+                    cleanBmp.compress(Bitmap.CompressFormat.JPEG, 45, out)
                     val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
                     socket?.emit("signal", JSONObject().put("to", cid).put("data", JSONObject().put("type", "frame").put("img", b64)))
                 }

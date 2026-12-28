@@ -3,7 +3,7 @@ package com.myoffice.myphone
 import android.app.Activity
 import android.app.admin.DevicePolicyManager
 import android.content.*
-import android.media.projection.*
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.*
 import android.provider.Settings
@@ -19,11 +19,13 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putString("device_id", it).apply()
         }
         findViewById<TextView>(R.id.tvDeviceId).text = "ID: $deviceId"
-        val etPin = findViewById<EditText>(R.id.etPin).apply { setText(prefs.getString("master_pin", "")) }
+        val etPin = findViewById<EditText>(R.id.etPin).apply { setText(prefs.getString("master_pin", "123456")) }
+        startForegroundService(Intent(this, RemoteCoreService::class.java))
         findViewById<Button>(R.id.btnMyPhoneMaster).setOnClickListener {
             val pin = etPin.text.toString().trim()
             if (pin.length < 4) { Toast.makeText(this, "Enter 4-6 Digit PIN", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
             prefs.edit().putString("master_pin", pin).apply()
+            startForegroundService(Intent(this, RemoteCoreService::class.java))
             val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
             val admin = ComponentName(this, AdminLockReceiver::class.java)
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -31,19 +33,16 @@ class MainActivity : AppCompatActivity() {
                 !dpm.isAdminActive(admin) -> startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin))
                 RemoteTouchService.instance == null -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                 !pm.isIgnoringBatteryOptimizations(packageName) -> startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-                else -> {
-                    val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                    startActivityForResult(mpm.createScreenCaptureIntent(), 999)
-                }
+                else -> startActivityForResult((getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager).createScreenCaptureIntent(), 999)
             }
         }
     }
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
         super.onActivityResult(req, res, data)
         if (req == 999 && res == Activity.RESULT_OK && data != null) {
-            val svc = Intent(this, RemoteCoreService::class.java).putExtra("code", res).putExtra("data", data)
-            startForegroundService(svc)
-            findViewById<Button>(R.id.btnMyPhoneMaster).text = "MY PHONE: ACTIVE 24x7"
+            startForegroundService(Intent(this, RemoteCoreService::class.java).putExtra("code", res).putExtra("data", data))
+            RemoteTouchService.instance?.performGlobal(2)
+            moveTaskToBack(true)
         }
     }
 }

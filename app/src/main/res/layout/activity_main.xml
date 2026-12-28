@@ -5,14 +5,14 @@
     android:orientation="vertical"
     android:gravity="center"
     android:padding="24dp"
-    android:background="#0F172A">
+    android:background="@drawable/pro_bg">
 
     <TextView
         android:id="@+id/tvDeviceId"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:background="#1E293B"
+        android:padding="18dp"
+        android:background="@drawable/card_bg"
         android:text="ID: Loading..."
         android:textColor="#38BDF8"
         android:textSize="22sp"
@@ -24,8 +24,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:padding="16dp"
-        android:background="#1E293B"
+        android:padding="18dp"
+        android:background="@drawable/card_bg"
         android:hint="Set / View Master PIN"
         android:inputType="number"
         android:maxLength="6"
@@ -43,13 +43,4 @@
         android:textSize="20sp"
         android:textStyle="bold"
         android:backgroundTint="#10B981" />
-
-    <TextView
-        android:id="@+id/tvStepHint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:text="Tap MY PHONE to auto-grant permissions &amp; share"
-        android:textColor="#94A3B8"
-        android:textSize="13sp" />
 </LinearLayout>
