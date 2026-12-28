@@ -52,7 +52,11 @@ class RemoteCoreService : Service() {
                 val p = img.planes[0]; val bmp = Bitmap.createBitmap(w + (p.rowStride - p.pixelStride * w) / p.pixelStride, h, Bitmap.Config.ARGB_8888)
                 bmp.copyPixelsFromBuffer(p.buffer); img.close()
                 controllerId?.let { cid ->
-                    val out = ByteArrayOutputStream(); Bitmap.createScaledBitmap(bmp, 360, 640, true).compress(Bitmap.CompressFormat.JPEG, 45, out); val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP); socket?.emit("signal", JSONObject().put("to", cid).put("data", JSONObject().put("type", "frame").put("img", b64)))
+                    val out = ByteArrayOutputStream()
+                    Bitmap.createScaledBitmap(bmp, 360, 640, true).compress(Bitmap.CompressFormat.JPEG, 45, out)
+                    val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                    val msg = JSONObject().put("type", "frame").put("img", b64)
+                    socket?.emit("signal", JSONObject().put("to", cid).put("data", msg))
                 }
             }, Handler(Looper.getMainLooper()))
         }
