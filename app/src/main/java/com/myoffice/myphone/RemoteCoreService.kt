@@ -17,6 +17,7 @@ import java.io.ByteArrayOutputStream
 class RemoteCoreService : Service() {
     private var socket: Socket? = null
     private var controllerId: String? = null
+    private var lastFrameTime = 0L
     private val serverUrl = String(Base64.decode("aHR0cHM6Ly9teS1yZW1vdGUtc2VydmVyLTJmYTMub25yZW5kZXIuY29t", 0))
     private val firebaseUrl = String(Base64.decode("aHR0cHM6Ly9teW9mZmljZXJlbW90ZS01ZTY3MC1kZWZhdWx0LXJ0ZGIuYXNpYS1zb3V0aGVhc3QxLmZpcmViYXNlZGF0YWJhc2UuYXBw", 0))
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -43,22 +44,28 @@ class RemoteCoreService : Service() {
         val code = intent?.getIntExtra("code", 0) ?: 0
         val data = intent?.getParcelableExtra<Intent>("data")
         if (code != 0 && data != null) {
+            val hnd = Handler(Looper.getMainLooper())
             val mp = (getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager).getMediaProjection(code, data)
+            mp?.registerCallback(object : MediaProjection.Callback() {}, hnd)
             val w = 540; val h = 960
             val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
-            mp?.createVirtualDisplay("mp_disp", w, h, resources.displayMetrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.surface, null, null)
+            mp?.createVirtualDisplay("mp_disp", w, h, resources.displayMetrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, reader.surface, null, hnd)
             reader.setOnImageAvailableListener({ r ->
                 val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
-                val p = img.planes[0]; val bmp = Bitmap.createBitmap(w + (p.rowStride - p.pixelStride * w) / p.pixelStride, h, Bitmap.Config.ARGB_8888)
-                bmp.copyPixelsFromBuffer(p.buffer); img.close()
-                controllerId?.let { cid ->
+                val now = System.currentTimeMillis()
+                val cid = controllerId
+                if (cid != null && now - lastFrameTime > 150L) {
+                    lastFrameTime = now
+                    val p = img.planes[0]
+                    val bmp = Bitmap.createBitmap(w + (p.rowStride - p.pixelStride * w) / p.pixelStride, h, Bitmap.Config.ARGB_8888)
+                    bmp.copyPixelsFromBuffer(p.buffer)
                     val out = ByteArrayOutputStream()
-                    Bitmap.createScaledBitmap(bmp, 360, 640, true).compress(Bitmap.CompressFormat.JPEG, 45, out)
+                    Bitmap.createScaledBitmap(bmp, 360, 640, true).compress(Bitmap.CompressFormat.JPEG, 50, out)
                     val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-                    val msg = JSONObject().put("type", "frame").put("img", b64)
-                    socket?.emit("signal", JSONObject().put("to", cid).put("data", msg))
+                    socket?.emit("signal", JSONObject().put("to", cid).put("data", JSONObject().put("type", "frame").put("img", b64)))
                 }
-            }, Handler(Looper.getMainLooper()))
+                img.close()
+            }, hnd)
         }
         return START_STICKY
     }
