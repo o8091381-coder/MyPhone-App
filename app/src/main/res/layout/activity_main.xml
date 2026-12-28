@@ -27,7 +27,7 @@
         android:padding="16dp"
         android:background="#1E293B"
         android:hint="Set / View Master PIN"
-        android:inputType="numberVisiblePassword"
+        android:inputType="number"
         android:maxLength="6"
         android:textColor="#FFFFFF"
         android:textColorHint="#94A3B8"
