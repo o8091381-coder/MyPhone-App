@@ -5,7 +5,7 @@ import android.content.*
 import android.graphics.*
 import android.hardware.display.DisplayManager
 import android.media.ImageReader
-import android.media.projection.MediaProjectionManager
+import android.media.projection.*
 import android.os.*
 import android.util.Base64
 import androidx.core.app.NotificationCompat

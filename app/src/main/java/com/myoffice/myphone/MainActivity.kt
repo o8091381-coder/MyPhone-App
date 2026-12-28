@@ -3,7 +3,7 @@ package com.myoffice.myphone
 import android.app.Activity
 import android.app.admin.DevicePolicyManager
 import android.content.*
-import android.media.projection.MediaProjectionManager
+import android.media.projection.*
 import android.net.Uri
 import android.os.*
 import android.provider.Settings
