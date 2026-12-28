@@ -4,7 +4,6 @@ plugins {
     id 'com.google.gms.google-services'
 }
 android {
-    signingConfigs { release { storeFile file("release.jks"); storePassword "123456"; keyAlias "mykey"; keyPassword "123456" } }
     namespace 'com.myoffice.myphone'
     compileSdk 34
     defaultConfig {
@@ -13,6 +12,20 @@ android {
         targetSdk 33
         versionCode 1
         versionName "1.0"
+    }
+    signingConfigs {
+        release {
+            storeFile file("release.jks")
+            storePassword "123456"
+            keyAlias "mykey"
+            keyPassword "123456"
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
