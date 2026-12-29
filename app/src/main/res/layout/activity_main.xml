@@ -39,7 +39,7 @@
         android:layout_width="match_parent"
         android:layout_height="68dp"
         android:layout_marginTop="24dp"
-        android:text="MY PHONE"
+        android:text="MY PHONE PRO 5G"
         android:textSize="20sp"
         android:textStyle="bold"
         android:backgroundTint="#10B981" />
