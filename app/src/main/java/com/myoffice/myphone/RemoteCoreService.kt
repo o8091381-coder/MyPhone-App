@@ -36,7 +36,8 @@ class RemoteCoreService : Service() {
             on("signal") { args ->
                 val p = args[0] as JSONObject; controllerId = p.getString("from"); val d = p.getJSONObject("data")
                 when (d.optString("type")) {
-                    "swipe" -> RemoteTouchService.instance?.performSwipe(d.optDouble("x1").toFloat(), d.optDouble("y1").toFloat(), d.optDouble("x2").toFloat(), d.optDouble("y2").toFloat(), d.optLong("dur", 80L))
+                    "refresh" -> { lastFrameTime = 0L; virtualDisplay?.surface = null; virtualDisplay?.surface = imageReader?.surface }
+                                "swipe" -> RemoteTouchService.instance?.performSwipe(d.optDouble("x1").toFloat(), d.optDouble("y1").toFloat(), d.optDouble("x2").toFloat(), d.optDouble("y2").toFloat(), d.optLong("dur", 80L))
                     "global" -> RemoteTouchService.instance?.performGlobal(d.optInt("action"))
                     "wake" -> (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "mp:wake").acquire(5000L)
                     "power" -> RemoteTouchService.instance?.performGlobal(6)
@@ -53,19 +54,19 @@ class RemoteCoreService : Service() {
             virtualDisplay?.release(); imageReader?.close(); mediaProjection?.stop()
             mediaProjection = (getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager).getMediaProjection(code, data)
             mediaProjection?.registerCallback(object : MediaProjection.Callback() {}, hnd)
-            val w = 320; val h = 568
+            val w = 540; val h = 960
             imageReader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
-            virtualDisplay = mediaProjection?.createVirtualDisplay("mp_disp", w, h, resources.displayMetrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader!!.surface, null, hnd)
+            virtualDisplay = mediaProjection?.createVirtualDisplay("mp_disp", w, h, resources.displayMetrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC, imageReader!!.surface, null, hnd)
             imageReader?.setOnImageAvailableListener({ r ->
                 val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
                 val now = System.currentTimeMillis(); val cid = controllerId
-                if (cid != null && now - lastFrameTime > 120L) {
+                if (cid != null && now - lastFrameTime > 90L) {
                     lastFrameTime = now
                     val p = img.planes[0]
                     val fullBmp = Bitmap.createBitmap(p.rowStride / p.pixelStride, h, Bitmap.Config.ARGB_8888)
                     fullBmp.copyPixelsFromBuffer(p.buffer)
                     val cleanBmp = Bitmap.createBitmap(fullBmp, 0, 0, w, h)
-                    val out = ByteArrayOutputStream(); cleanBmp.compress(Bitmap.CompressFormat.JPEG, 38, out)
+                    val out = ByteArrayOutputStream(); cleanBmp.compress(Bitmap.CompressFormat.JPEG, 58, out)
                     fullBmp.recycle(); cleanBmp.recycle()
                     val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
                     socket?.emit("signal", JSONObject().put("to", cid).put("data", JSONObject().put("type", "frame").put("img", b64)))
