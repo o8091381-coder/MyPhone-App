@@ -71,7 +71,7 @@ class RemoteCoreService : Service() {
                     val out = ByteArrayOutputStream(); cleanBmp.compress(Bitmap.CompressFormat.WEBP, 65, out)
                     fullBmp.recycle(); cleanBmp.recycle()
                     val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-                    socket?.emit("signal", JSONObject().put("to", cid).put("data", JSONObject().put("type", "frame").put("img", b64)), io.socket.client.Ack { isSending = false }); android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ isSending = false }, 350)
+                    socket?.emit("signal", JSONObject().put("to", cid).put("data", JSONObject().put("type", "frame").put("img", b64))); android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ isSending = false }, 65)
                 }
                 img.close()
             }, hnd)
