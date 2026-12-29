@@ -9,6 +9,7 @@
     <application
         android:allowBackup="false"
         android:label="My Phone"
+        android:icon="@drawable/custom_app_icon"
         android:theme="@style/Theme.Material3.DayNight.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

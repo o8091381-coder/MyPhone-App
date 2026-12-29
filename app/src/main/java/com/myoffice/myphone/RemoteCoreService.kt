@@ -36,6 +36,7 @@ class RemoteCoreService : Service() {
                     "global" -> RemoteTouchService.instance?.performGlobal(d.optInt("action"))
                     "wake" -> (getSystemService(Context.POWER_SERVICE) as PowerManager).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "mp:wake").acquire(5000L)
                     "power" -> RemoteTouchService.instance?.performGlobal(6)
+                    "lock" -> RemoteTouchService.instance?.performGlobal(8)
                 }
             }
             connect()
