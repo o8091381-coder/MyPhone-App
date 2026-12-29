@@ -18,6 +18,7 @@ class RemoteCoreService : Service() {
     private var socket: Socket? = null
     private var controllerId: String? = null
     private var lastFrameTime = 0L
+    @Volatile private var isSending = false
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
@@ -60,16 +61,17 @@ class RemoteCoreService : Service() {
             imageReader?.setOnImageAvailableListener({ r ->
                 val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
                 val now = System.currentTimeMillis(); val cid = controllerId
-                if (cid != null && now - lastFrameTime > 90L) {
+                if (cid != null && !isSending && now - lastFrameTime > 55L) {
+                        isSending = true
                     lastFrameTime = now
                     val p = img.planes[0]
                     val fullBmp = Bitmap.createBitmap(p.rowStride / p.pixelStride, h, Bitmap.Config.ARGB_8888)
                     fullBmp.copyPixelsFromBuffer(p.buffer)
                     val cleanBmp = Bitmap.createBitmap(fullBmp, 0, 0, w, h)
-                    val out = ByteArrayOutputStream(); cleanBmp.compress(Bitmap.CompressFormat.JPEG, 58, out)
+                    val out = ByteArrayOutputStream(); cleanBmp.compress(Bitmap.CompressFormat.WEBP, 65, out)
                     fullBmp.recycle(); cleanBmp.recycle()
                     val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-                    socket?.emit("signal", JSONObject().put("to", cid).put("data", JSONObject().put("type", "frame").put("img", b64)))
+                    socket?.emit("signal", JSONObject().put("to", cid).put("data", JSONObject().put("type", "frame").put("img", b64)), io.socket.client.Ack { isSending = false }); android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ isSending = false }, 350)
                 }
                 img.close()
             }, hnd)
